@@ -1,0 +1,57 @@
+# Everything the lean FFmpeg build (scripts/ffmpeg-build/build.sh) downloads,
+# each pinned by its SHA-256. One line each, whitespace separated:
+#
+#   <kind> <targets> <file> <sha256> <url>
+#
+# kind     source: built into the libraries nomnom ships, so each release
+#                  publishes it (the source archive build.sh packs);
+#          tool:   only runs during the build (a compiler, a shader
+#                  compiler), so nothing of it is in what ships.
+# targets  linux64, win64 or both (comma separated): which builds use it.
+#
+# A new pin changes the file name and the checksum together, and bumps
+# REVISION's number back to 1 when FFmpeg's version changes (or up by one
+# for any other change), so the build's name says which inputs made it.
+
+# FFmpeg itself, the 9.0 release line (release tarballs are signed with
+# FFmpeg's release key; the .asc is beside the tarball)
+source linux64,win64 ffmpeg-9.0.2.tar.xz 8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+
+# AV1 decoding (libdav1d), linked statically into libavcodec. BSD-2-Clause.
+source linux64,win64 dav1d-1.5.5.tar.xz ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz
+
+# zlib (PNG, the MOV muxer's and demuxer's compressed atoms, ...), linked
+# statically. zlib licence.
+source linux64,win64 zlib-1.3.2.tar.xz d7a0654783a4da529d1bb793b7ad9c3318020af77667bcae35f95d0e42a792f3 https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.xz
+
+# NVDEC: FFmpeg's headers that load NVIDIA's driver at run time (their
+# inline loader is compiled in). MIT. Video Codec SDK 13.1, the newest
+# release, as BtbN's FFmpeg 9.0 builds take nv-codec-headers' newest; it
+# names driver 610 or newer (where NVDEC fails, nomnom decodes on the CPU).
+source linux64,win64 nv-codec-headers-13.1.15.0.tar.gz 52532ceade3d5c1af62624986f13cf01b63c910576b08c0c278756c5e4b41ad0 https://github.com/FFmpeg/nv-codec-headers/releases/download/n13.1.15.0/nv-codec-headers-13.1.15.0.tar.gz
+
+# Vulkan (the ProRes compute decoder, and the device nomnom opens it on):
+# headers only, FFmpeg loads the Vulkan loader at run time. Apache-2.0/MIT.
+# FFmpeg 9.0 wants 1.4.317 or newer for all its Vulkan decoders.
+source linux64,win64 Vulkan-Headers-vulkan-sdk-1.4.363.0.tar.gz 4a078be12bef21cfebc09d878b77a63cff9d68f899254a0b00d0e37ef73e7f7e https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/vulkan-sdk-1.4.363.0.tar.gz
+
+# SPIR-V's headers, for swscale's SPIR-V backend. MIT.
+source linux64,win64 SPIRV-Headers-vulkan-sdk-1.4.363.0.tar.gz 5b3a0d099f5c7649e29c0938476c462e71d66ad89a0bde42fa1ba3eb476956c9 https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-1.4.363.0.tar.gz
+
+# VAAPI on Linux: libva and libva-drm (FFmpeg links them; the drivers are
+# the system's). The system's libva is used wherever there is one, so its
+# drivers load; this copy ships in lib/libva-fallback, for systems without
+# one, so nomnom still starts. Pinned to Ubuntu 22.04's, the oldest libva
+# on a system new enough for the build's glibc (2.35): FFmpeg is built
+# against it, so it calls nothing an older system libva lacks. Newer ones
+# keep its ABI. Don't raise it past that floor. MIT.
+source linux64 libva-2.14.0.tar.bz2 511e9a74d1ccfb548bc192290603082c11074ac59b17aadfd5d56a3f93e58454 https://github.com/intel/libva/releases/download/2.14.0/libva-2.14.0.tar.bz2
+
+# The Windows toolchain: clang and mingw-w64 (UCRT) for Linux hosts, whose
+# headers are new enough for D3D12VA's video API
+tool win64 llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz e7a15a49a2ea95e9f3d8a9d0cfabe5052a4b10fb4777cc54de5a8c27b64bb701 https://github.com/mstorsjo/llvm-mingw/releases/download/20261117/llvm-mingw-20261117-ucrt-ubuntu-22.04-x86_64.tar.xz
+
+# glslang, which compiles FFmpeg's own Vulkan shaders (the ProRes decoder's
+# among them) to SPIR-V during the build; without it configure leaves those
+# decoders out
+tool linux64,win64 glslang-16.6.0-linux-x86_64-release.tar.gz 2c34071f56ecf39d16233294d3739cf43f981fd39080f2fd9dccb782101191ce https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz
